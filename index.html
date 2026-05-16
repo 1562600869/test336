@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>音乐播放列表管理平台</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <h1>🎵 音乐平台</h1>
+            <nav class="nav-menu">
+                <button class="nav-btn active" data-view="library">音乐库</button>
+                <button class="nav-btn" data-view="playlists">播放列表</button>
+                <button class="nav-btn" data-view="favorites">我的收藏</button>
+                <button class="nav-btn" data-view="recommendations">推荐</button>
+                <button class="nav-btn" data-view="stats">统计</button>
+            </nav>
+            <div class="sidebar-footer">
+                <button id="addSongBtn" class="btn btn-primary">添加歌曲</button>
+                <button id="importCsvBtn" class="btn btn-secondary">CSV导入</button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <div id="view-library" class="view active">
+                <div class="view-header">
+                    <h2>音乐库</h2>
+                    <input type="text" id="searchSongs" placeholder="搜索歌曲..." class="search-input">
+                </div>
+                <div id="songsList" class="songs-grid"></div>
+            </div>
+
+            <div id="view-playlists" class="view">
+                <div class="view-header">
+                    <h2>播放列表</h2>
+                    <button id="createPlaylistBtn" class="btn btn-primary">创建列表</button>
+                </div>
+                <div id="playlistsList" class="playlists-grid"></div>
+            </div>
+
+            <div id="view-favorites" class="view">
+                <div class="view-header">
+                    <h2>我的收藏</h2>
+                </div>
+                <div id="favoritesList" class="songs-grid"></div>
+            </div>
+
+            <div id="view-recommendations" class="view">
+                <div class="view-header">
+                    <h2>为你推荐</h2>
+                </div>
+                <div id="recommendationsList" class="songs-grid"></div>
+            </div>
+
+            <div id="view-stats" class="view">
+                <div class="view-header">
+                    <h2>音乐统计</h2>
+                </div>
+                <div class="stats-container">
+                    <div class="stat-section">
+                        <h3>播放最多</h3>
+                        <div id="mostPlayedList" class="mini-songs"></div>
+                    </div>
+                    <div class="stat-section">
+                        <h3>评分最高</h3>
+                        <div id="highestRatedList" class="mini-songs"></div>
+                    </div>
+                    <div class="stat-section">
+                        <h3>近期添加</h3>
+                        <div id="recentList" class="mini-songs"></div>
+                    </div>
+                    <div class="stat-section chart-section">
+                        <h3>流派分布</h3>
+                        <canvas id="genreChart" width="300" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <div class="player-bar">
+            <div class="player-info">
+                <img id="playerCover" src="" alt="封面" class="player-cover">
+                <div class="player-details">
+                    <h4 id="playerTitle">未播放</h4>
+                    <p id="playerArtist">-</p>
+                </div>
+                <div class="song-actions">
+                    <button id="favoriteBtn" class="icon-btn">♡</button>
+                    <div class="rating-stars" id="playerRating">
+                        <span data-rating="1">★</span>
+                        <span data-rating="2">★</span>
+                        <span data-rating="3">★</span>
+                        <span data-rating="4">★</span>
+                        <span data-rating="5">★</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="player-controls">
+                <div class="control-buttons">
+                    <button id="shuffleBtn" class="control-btn">🔀</button>
+                    <button id="prevBtn" class="control-btn">⏮</button>
+                    <button id="playBtn" class="control-btn play-btn">▶</button>
+                    <button id="nextBtn" class="control-btn">⏭</button>
+                    <button id="loopBtn" class="control-btn">🔁</button>
+                </div>
+                <div class="progress-container">
+                    <span id="currentTime">0:00</span>
+                    <div class="progress-bar">
+                        <div id="progressFill" class="progress-fill"></div>
+                    </div>
+                    <span id="duration">0:00</span>
+                </div>
+                <canvas id="visualizer" width="200" height="60"></canvas>
+            </div>
+
+            <div class="player-volume">
+                <span>🔊</span>
+                <input type="range" id="volumeSlider" min="0" max="1" step="0.1" value="1">
+            </div>
+        </div>
+    </div>
+
+    <div id="songModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="songModalTitle">添加歌曲</h3>
+                <button class="close-btn">&times;</button>
+            </div>
+            <form id="songForm" class="modal-body">
+                <input type="hidden" id="songId">
+                <div class="form-group">
+                    <label>标题 *</label>
+                    <input type="text" id="songTitle" required>
+                </div>
+                <div class="form-group">
+                    <label>艺术家 *</label>
+                    <input type="text" id="songArtist" required>
+                </div>
+                <div class="form-group">
+                    <label>专辑</label>
+                    <input type="text" id="songAlbum">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>时长(秒)</label>
+                        <input type="number" id="songDuration" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label>流派</label>
+                        <input type="text" id="songGenre">
+                    </div>
+                    <div class="form-group">
+                        <label>年份</label>
+                        <input type="number" id="songYear" min="1900" max="2030">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>封面URL</label>
+                    <input type="url" id="songCoverUrl">
+                </div>
+                <div class="form-group">
+                    <label>音频URL *</label>
+                    <input type="url" id="songAudioUrl" required>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary close-modal">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="csvModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>CSV导入歌曲</h3>
+                <button class="close-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>CSV格式: title,artist,album,duration,genre,year,cover_url,audio_url</p>
+                <textarea id="csvContent" rows="10" placeholder="粘贴CSV内容..."></textarea>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary close-modal">取消</button>
+                    <button id="importCsvSubmit" class="btn btn-primary">导入</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="playlistModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="playlistModalTitle">创建播放列表</h3>
+                <button class="close-btn">&times;</button>
+            </div>
+            <form id="playlistForm" class="modal-body">
+                <input type="hidden" id="playlistId">
+                <div class="form-group">
+                    <label>名称 *</label>
+                    <input type="text" id="playlistName" required>
+                </div>
+                <div class="form-group">
+                    <label>描述</label>
+                    <textarea id="playlistDesc" rows="3"></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary close-modal">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="playlistDetailModal" class="modal">
+        <div class="modal-content large">
+            <div class="modal-header">
+                <h3 id="detailPlaylistName">播放列表详情</h3>
+                <div>
+                    <button id="editPlaylistBtn" class="btn btn-secondary">编辑</button>
+                    <button id="deletePlaylistBtn" class="btn btn-danger">删除</button>
+                    <button class="close-btn">&times;</button>
+                </div>
+            </div>
+            <div class="modal-body">
+                <p id="detailPlaylistDesc"></p>
+                <h4>歌曲列表</h4>
+                <div id="playlistSongs" class="playlist-songs"></div>
+                <h4>添加歌曲</h4>
+                <div id="availableSongs" class="mini-songs"></div>
+            </div>
+        </div>
+    </div>
+
+    <audio id="audioPlayer" crossorigin="anonymous"></audio>
+    <script src="app.js"></script>
+</body>
+</html>
